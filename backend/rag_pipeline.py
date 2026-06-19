@@ -38,6 +38,7 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import PromptTemplate
 from langchain_core.runnables import RunnablePassthrough
 from langchain_text_splitters import CharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pypdf import PdfReader
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_huggingface import ChatHuggingFace, HuggingFaceEndpoint
@@ -103,7 +104,7 @@ def _build_llm():
     endpoint = HuggingFaceEndpoint(
         repo_id=settings.llm_model,
         huggingfacehub_api_token=settings.hf_api_key,
-        task="conversational",
+        task="text-generation",
         max_new_tokens=512,
         temperature=0.2,
     )
@@ -143,7 +144,7 @@ def format_docs(docs: list) -> str:
     Join retrieved Document objects into a single context string.
     Mirrors: def format_docs(docs): return "\\n\\n".join(x.page_content for x in docs)
     """
-    return "\n\n".join(doc.page_content[:1000] for doc in docs)
+    return "\n\n".join(doc.page_content for doc in docs)
 
 
 def parse_tagged_answer(raw_answer: str) -> tuple[str, bool]:
@@ -239,7 +240,7 @@ class RAGPipeline:
         We add search_kwargs to honour the configured top-k value.
         """
         return self._vector_store.as_retriever(
-            search_kwargs={"k":2}
+            search_kwargs={"k":4}
         )
 
     # ── Public interface ───────────────────────────────────────────────────────
@@ -250,7 +251,7 @@ class RAGPipeline:
 
         Steps (mirroring the notebook):
           1. Read PDF text  (replaces: files = f.read() from a .txt)
-          2. CharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
+          2. RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
           3. text_splitter.create_documents([files])
           4. ids = vector_store.add_documents(text)
 
@@ -262,7 +263,7 @@ class RAGPipeline:
         raw_text = _load_pdf_text(path)
 
         # 2–3. Split – exactly as in the notebook
-        text_splitter = CharacterTextSplitter(
+        text_splitter = RecursiveCharacterTextSplitter(
             chunk_size=settings.chunk_size,      # 1000
             chunk_overlap=settings.chunk_overlap,  # 200
             length_function=len,
@@ -270,6 +271,11 @@ class RAGPipeline:
         documents = text_splitter.create_documents([raw_text])
 
         # 4. Store in ChromaDB and mark as ingested
+        try:
+            self._vector_store.delete_collection()
+            self._vector_store = _build_vector_store(self._embedding)
+        except Exception as e:
+            print(f"Collection cleanup failed: {e}")
         ids = self._vector_store.add_documents(documents)
         self._ingested = True
 
