@@ -1,0 +1,36 @@
+# ─── Core RAG stack (mirrors the reference notebook) ─────────────────────────
+langchain==0.3.20
+langchain-core==0.3.43
+langchain-community==0.3.19
+langchain-chroma==0.2.2          # Chroma vector store wrapper
+langchain-text-splitters==0.3.6  # CharacterTextSplitter
+sentence-transformers==3.2.1
+huggingface_hub==0.26.2
+
+# ─── Vector store backend ─────────────────────────────────────────────────────
+chromadb==0.6.3
+
+# ─── PDF parsing ──────────────────────────────────────────────────────────────
+pypdf==5.1.0
+
+# ─── FastAPI backend ──────────────────────────────────────────────────────────
+fastapi==0.115.11
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20         # for file uploads in FastAPI
+
+# ─── Pydantic / settings ──────────────────────────────────────────────────────
+pydantic==2.10.6
+pydantic-settings==2.8.1
+
+# ─── Database ─────────────────────────────────────────────────────────────────
+# SQLite ships with Python – no extra package needed.
+
+# ─── Frontend ─────────────────────────────────────────────────────────────────
+streamlit==1.43.2
+requests==2.32.3
+pandas==2.2.3
+altair==5.5.0                    # charts inside Streamlit
+
+# ─── Utilities ────────────────────────────────────────────────────────────────
+python-dotenv==1.0.1
+tiktoken==0.9.0                  # token counting (used by langchain-openai)
